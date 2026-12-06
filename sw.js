@@ -1,7 +1,7 @@
 /* 离线缓存：首次联网打开后，断网也能用
  * 改了文件记得把 VERSION 加一，否则手机会一直用旧缓存
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'facemusic-' + VERSION;
 
 const ASSETS = [
@@ -42,10 +42,20 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 页面导航：优先用缓存的 index.html，断网也能打开
-  if (req.mode === 'navigate') {
+  // 页面和代码：先联网取最新，断网再退回缓存
+  // （开发期改了 app.js，手机上刷新就能拿到新版本，不用清缓存）
+  const isCode = req.mode === 'navigate' || /\.(html|js|css|json|webmanifest)$/.test(url.pathname);
+  if (isCode) {
     event.respondWith(
-      caches.match('./index.html').then((hit) => hit || fetch(req).catch(() => caches.match('./index.html')))
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
     );
     return;
   }

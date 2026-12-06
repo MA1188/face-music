@@ -50,6 +50,7 @@
     wake: null,
     musicBlob: null,
     musicName: '',
+    debugLog: new URLSearchParams(location.search).has('debug'),
   };
 
   let bannerTimer = 0;
@@ -374,11 +375,28 @@
     return best;
   }
 
+  /** 每个登记人当前画面的最高分，用来判断"到底像谁" */
+  function perPersonScores() {
+    return S.people.map((p) => {
+      let best = 0;
+      if (Array.isArray(p.embeddings)) {
+        for (const f of S.faces) {
+          if (!f.emb) continue;
+          for (const e of p.embeddings) {
+            const s = similarity(f.emb, e);
+            if (s > best) best = s;
+          }
+        }
+      }
+      return `${p.name} ${best.toFixed(2)}`;
+    }).join('  ·  ');
+  }
+
   function handleResult(res) {
     const faces = (res.face || []).filter((f) => f.box && f.score >= 0.3);
     S.faces = faces.map((f) => {
       const m = scoreFace(f);
-      return { box: f.box, score: f.score, sim: m.sim, person: m.person };
+      return { box: f.box, score: f.score, sim: m.sim, person: m.person, emb: f.embedding };
     });
 
     let best = null;
@@ -404,12 +422,16 @@
       }
     }
 
-    const head = S.faces[0];
+    if (S.debugLog) {
+      console.log('[match]', S.faces.map((f) =>
+        `${f.person ? f.person.name : '—'}:${f.sim.toFixed(4)}`).join(' | '), 'th=' + th);
+    }
+
     el.debug.textContent =
       `backend: ${S.backend}\n` +
       `人脸数: ${S.faces.length}  推理: ${S.inferMs.toFixed(0)} ms\n` +
-      (head ? `最高相似度: ${(head.sim * 100).toFixed(1)}% ${head.person ? head.person.name : '—'}\n` : '') +
-      `阈值: ${th.toFixed(2)}  连续: ${S.hits}/${S.settings.consecutive}`;
+      `阈值: ${th.toFixed(2)}  连续: ${S.hits}/${S.settings.consecutive}\n` +
+      (perPersonScores() || '名单为空');
   }
 
   /* ---------------- 触发反馈 ---------------- */
