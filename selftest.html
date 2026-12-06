@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>selftest</title>
+  <style>body{background:#111;color:#ddd;font:13px ui-monospace,monospace;padding:16px}pre{white-space:pre-wrap}</style>
+</head>
+<body>
+<pre id="out">running…</pre>
+<script src="vendor/human.js"></script>
+<script>
+(async () => {
+  const out = document.getElementById('out');
+  const lines = [];
+  const log = (m) => { lines.push(String(m)); out.textContent += '\n' + m; };
+  const post = async () => {
+    try { await fetch('/result', { method: 'POST', body: JSON.stringify({ lines }) }); } catch (e) { log('POST failed: ' + e.message); }
+  };
+  const Ctor = typeof Human === 'function' ? Human : (window.Human && window.Human.Human);
+
+  const base = {
+    modelBasePath: './models/',
+    async: true,
+    cacheSensitivity: 0,
+    debug: false,
+    filter: { enabled: true, equalization: true, width: 0 },
+    face: {
+      enabled: true,
+      detector: { modelPath: 'blazeface.json', maxDetected: 8, minConfidence: 0.4, iouThreshold: 0.3, return: true, rotation: false },
+      mesh: { enabled: false },
+      iris: { enabled: false },
+      emotion: { enabled: false },
+      age: { enabled: false },
+      gender: { enabled: false },
+      description: { enabled: true, modelPath: 'faceres.json' },
+      antispoof: { enabled: false },
+      liveness: { enabled: false },
+    },
+    hand: { enabled: false }, body: { enabled: false }, object: { enabled: false }, gesture: { enabled: false }, segmentation: { enabled: false },
+  };
+
+  let h = null;
+  for (const backend of ['humangl', 'cpu']) {
+    try {
+      h = new Ctor({ ...base, backend });
+      await h.load();
+      log('backend: ' + backend);
+      break;
+    } catch (e) { log('init fail ' + backend + ': ' + e.message); h = null; }
+  }
+  if (!h) { log('RESULT: ERR'); await post(); document.title = 'DONE'; return; }
+
+  const files = [
+    ['teacher-01', 'ref/teacher/teacher-01.jpg'],
+    ['teacher-02', 'ref/teacher/teacher-02.jpg'],
+    ['decoy', '_dev/decoy.jpg'],
+  ];
+
+  const embs = {};
+  for (const [name, src] of files) {
+    try {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const t0 = performance.now();
+      const res = await h.detect(img);
+      const faces = (res.face || []).filter((f) => f.embedding);
+      log(`${name}: ${img.width}x${img.height} faces=${(res.face || []).length} emb=${faces.length} ${(performance.now() - t0).toFixed(0)}ms ` +
+          (faces.length ? `score=${faces[0].score.toFixed(2)} box=[${faces[0].box.map(v => v.toFixed(0)).join(',')}]` : ''));
+      if (faces.length) embs[name] = Array.from(faces[0].embedding);
+    } catch (e) { log(`${name}: ERR ${e.message}`); }
+  }
+
+  const names = Object.keys(embs);
+  log('\n-- similarity matrix --');
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i; j < names.length; j++) {
+      const s = h.match.similarity(embs[names[i]], embs[names[j]]);
+      log(`${names[i]} vs ${names[j]} = ${s.toFixed(4)}`);
+    }
+  }
+  log('\nweird-value check: ' + h.match.similarity(embs[names[0]], embs[names[1]]));
+  log('RESULT: OK');
+  await post();
+  document.title = 'DONE';
+})();
+</script>
+</body>
+</html>

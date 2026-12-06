@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#07090c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>视觉识别 · 人脸触发音乐</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <video id="video" playsinline autoplay muted></video>
+  <canvas id="overlay"></canvas>
+
+  <header id="hud">
+    <div class="pill"><span id="dot" class="dot"></span><span id="status">启动中…</span></div>
+    <div class="pill" id="stats"></div>
+  </header>
+
+  <div id="toast" class="hidden"></div>
+
+  <section id="banner" class="hidden">
+    <div id="bannerName"></div>
+    <div id="bannerSub">识别成功 · 正在播放</div>
+  </section>
+
+  <div id="actions">
+    <button id="flipBtn" class="ghost" title="切换摄像头" aria-label="切换摄像头">⇄</button>
+    <button id="panelBtn" class="ghost" title="设置" aria-label="设置">⚙</button>
+  </div>
+
+  <aside id="panel" class="hidden">
+    <h2>设置</h2>
+    <label class="slider">
+      <span>相似度阈值 <b id="thVal">0.62</b></span>
+      <input id="th" type="range" min="0.25" max="0.90" step="0.01" value="0.62" />
+    </label>
+    <label class="slider">
+      <span>连续命中 <b id="cfVal">3</b> 帧</span>
+      <input id="cf" type="range" min="1" max="10" step="1" value="3" />
+    </label>
+    <label class="slider">
+      <span>冷却 <b id="cdVal">8</b> 秒</span>
+      <input id="cd" type="range" min="1" max="60" step="1" value="8" />
+    </label>
+    <div class="row">
+      <span style="flex:1">识别音乐</span>
+      <label class="mini" for="musicFile">选择音频</label>
+      <input id="musicFile" type="file" accept="audio/*" hidden />
+    </div>
+    <p class="hintline" id="musicName" style="text-align:left;margin:-8px 0 12px">默认：内置提示音</p>
+
+    <label class="row"><input id="mute" type="checkbox" /> 静音（只看不响）</label>
+    <label class="row"><input id="mirror" type="checkbox" checked /> 前置镜像</label>
+    <div class="hint" id="debug">—</div>
+    <button id="panelClose" class="ghost wide">收起</button>
+  </aside>
+
+  <div id="splash">
+    <div class="splash-inner">
+      <h1>视觉识别</h1>
+      <p class="lede">看到熟悉的人 → 放一段音乐</p>
+
+      <div id="enrollBox">
+        <div id="peopleList" class="people"><span class="muted">还没有登记任何人脸</span></div>
+        <label id="enrollBtn" class="filebtn disabled">
+          选一张正脸照片登记
+          <input id="enrollFile" type="file" accept="image/*" hidden />
+        </label>
+        <p class="hintline">照片只在这台手机里处理，不上传</p>
+      </div>
+
+      <button id="startBtn">开始</button>
+      <p class="warn hidden" id="secureWarn"></p>
+      <p class="fine" id="splashStatus">加载模型中…</p>
+    </div>
+  </div>
+
+  <script src="vendor/human.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // 注册 Service Worker：首次联网打开后即可离线使用
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () { /* 离线缓存不可用不影响识别 */ });
+      });
+    }
+  </script>
+</body>
+</html>

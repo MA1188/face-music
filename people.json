@@ -1,0 +1,8 @@
+{
+  "people": [],
+  "settings": {
+    "threshold": 0.62,
+    "consecutive": 3,
+    "cooldownMs": 8000
+  }
+}
