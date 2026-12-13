@@ -325,4 +325,30 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
+/* ---------- 每个目标的音乐 ---------- */
+.row-title {
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+  margin: 4px 0 8px;
+}
+
+.audio-list { margin-bottom: 12px; }
+
+.audio-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.audio-row:first-child { border-top: none; }
+.aname { flex: 1; font-size: 14px; }
+.astate { font-size: 11px; color: var(--dim); min-width: 52px; text-align: right; }
+
+.chip-obj {
+  border-color: rgba(76, 201, 240, 0.5);
+  background: rgba(76, 201, 240, 0.1);
+}
+
 .hidden { display: none !important; }

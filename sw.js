@@ -1,7 +1,7 @@
 /* 离线缓存：首次联网打开后，断网也能用
  * 改了文件记得把 VERSION 加一，否则手机会一直用旧缓存
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'facemusic-' + VERSION;
 
 const ASSETS = [
