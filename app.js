@@ -34,7 +34,7 @@
 
   const DEFAULTS = {
     threshold: 0.62,        // 人脸相似度阈值
-    objectThreshold: 0.5,   // 物体检测置信度阈值
+    objectThreshold: 0.4,   // 物体检测置信度阈值
     consecutive: 3,         // 连续命中帧数
     cooldownMs: 8000,       // 每个目标的冷却
     muted: false,
@@ -76,6 +76,8 @@
     detectEvery: 130,
     objectEvery: 900,
     objBusy: false,
+    objRaw: [],
+    objErr: '',
     inferMs: 0,
     objMs: 0,
     fps: 0,
@@ -539,8 +541,10 @@
     S.objBusy = true;
     const t0 = performance.now();
     try {
-      const preds = await S.coco.detect(video, 10, 0.35);
+      const preds = await S.coco.detect(video, 10, 0.2);
       S.objMs = performance.now() - t0;
+      S.objErr = '';
+      S.objRaw = preds.map((p) => ({ label: p.class, score: p.score }));
       S.objects = preds
         .filter((p) => p.class === 'cat' || p.class === 'dog')
         .map((p) => {
@@ -549,6 +553,7 @@
         });
       evaluate('object');
     } catch (e) {
+      S.objErr = e.message;
       console.warn('物体检测失败：', e.message);
     }
     S.objBusy = false;
@@ -624,10 +629,17 @@
     return parts.join('  ·  ');
   }
 
+  function rawObjects() {
+    if (S.cocoState !== 'ready') return '—';
+    if (!S.objRaw.length) return '无';
+    return S.objRaw.slice(0, 4)
+      .map((o) => `${o.label} ${(o.score * 100).toFixed(0)}%`).join(' · ');
+  }
+
   function updateDebug(th, oth) {
     if (S.debugLog && performance.now() - (S.lastLogAt || 0) > 1000) {
       S.lastLogAt = performance.now();
-      console.log('[scores]', S.cocoState, perTargetScores());
+      console.log('[scores]', S.cocoState, '|', rawObjects(), '|', perTargetScores());
     }
     const objState = { idle: '未加载', loading: '加载中', ready: '已就绪', failed: '失败' }[S.cocoState] || S.cocoState;
     el.debug.textContent =
@@ -635,6 +647,8 @@
       `人脸 ${S.faces.length} 个 · 推理 ${S.inferMs.toFixed(0)} ms` +
       (S.cocoState === 'ready' ? ` · 物体 ${S.objMs.toFixed(0)} ms` : '') + '\n' +
       `阈值 人脸 ${th.toFixed(2)} / 物体 ${oth.toFixed(2)} · 连续 ${S.hits}/${S.settings.consecutive}\n` +
+      (S.objErr ? `物体报错: ${S.objErr}\n` : '') +
+      `原始检测: ${rawObjects()}\n` +
       (perTargetScores() || '名单为空');
   }
 
@@ -878,6 +892,19 @@
         try { await openCamera(); } catch (e) { showToast(e.message); }
       }
     });
+
+    const reloadBtn = $('#reloadCoco');
+    if (reloadBtn) {
+      reloadBtn.addEventListener('click', async () => {
+        if (S.cocoState === 'loading') { showToast('正在加载，请稍候'); return; }
+        S.cocoState = 'idle';
+        S.coco = null;
+        S.objErr = '';
+        showToast('正在重新加载物体模型…');
+        const m = await loadCoco();
+        showToast(m ? '物体模型已就绪' : '加载失败，检查网络后重试', 4000);
+      });
+    }
 
     $('#panelBtn').addEventListener('click', () => el.panel.classList.toggle('hidden'));
     $('#panelClose').addEventListener('click', () => el.panel.classList.add('hidden'));

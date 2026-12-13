@@ -41,8 +41,8 @@
       <input id="th" type="range" min="0.25" max="0.90" step="0.01" value="0.62" />
     </label>
     <label class="slider">
-      <span>物体置信度阈值 <b id="otVal">0.50</b></span>
-      <input id="ot" type="range" min="0.20" max="0.90" step="0.01" value="0.50" />
+      <span>物体置信度阈值 <b id="otVal">0.40</b></span>
+      <input id="ot" type="range" min="0.20" max="0.90" step="0.01" value="0.40" />
     </label>
     <label class="slider">
       <span>连续命中 <b id="cfVal">3</b> 帧</span>
@@ -52,6 +52,8 @@
       <span>冷却 <b id="cdVal">8</b> 秒</span>
       <input id="cd" type="range" min="1" max="60" step="1" value="8" />
     </label>
+    <button id="reloadCoco" class="ghost wide" style="margin:0 0 12px">重新加载物体模型</button>
+
     <div class="row-title">每个目标的音乐</div>
     <div class="audio-list" id="audioList"></div>
 
